@@ -1,245 +1,154 @@
-/* ============================================
-   SC SALMON INJECTION - LP JavaScript v3
-============================================ */
-
-history.scrollRestoration = 'manual';
-window.addEventListener('load', () => {
-  const saved = sessionStorage.getItem('scrollY');
-  if (saved) window.scrollTo(0, parseInt(saved));
-});
-window.addEventListener('scroll', () => {
-  sessionStorage.setItem('scrollY', window.scrollY);
-}, { passive: true });
-
-document.addEventListener('DOMContentLoaded', () => {
-
-  /* ---------- Scroll Reveal Animation ---------- */
-  const revealElements = document.querySelectorAll('.reveal, .reveal-up');
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const el = entry.target;
-        const delay = parseInt(el.dataset.delay || 0, 10);
-        setTimeout(() => el.classList.add('is-visible'), delay);
-        revealObserver.unobserve(el);
-      }
-    });
-  }, { threshold: 0.12, rootMargin: '0px 0px -50px 0px' });
-  revealElements.forEach(el => revealObserver.observe(el));
-
-  /* ---------- Text Reveal: Wrap text into <span> on enter ---------- */
-  const textReveals = document.querySelectorAll('.text-reveal');
-  textReveals.forEach(el => {
-    const text = el.textContent;
-    el.innerHTML = `<span>${text}</span>`;
+(function () {
+  'use strict';
+  var hasIO = 'IntersectionObserver' in window;
+  // 遅延読み込みの画像は、セクションに近づいた時点でまとめて読み込む
+  // （横に流れるカルーセルは画面の横にあるため、Safari では流れてくるまで読み込まれず空白になるのを防ぐ）
+  var lazySecs = Array.prototype.filter.call(document.querySelectorAll('.sec'), function (s) {
+    return s.querySelector('img[loading="lazy"]');
   });
-  const textRevealObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry, i) => {
-      if (entry.isIntersecting) {
-        const all = document.querySelectorAll('.text-reveal');
-        const idx = Array.from(all).indexOf(entry.target);
-        setTimeout(() => entry.target.classList.add('is-visible'), idx * 150);
-        textRevealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.3 });
-  textReveals.forEach(el => textRevealObserver.observe(el));
+  function eagerAll(sec) {
+    Array.prototype.forEach.call(sec.querySelectorAll('img[loading="lazy"]'), function (img) { img.loading = 'eager'; });
+  }
+  if (hasIO) {
+    var lo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { eagerAll(e.target); lo.unobserve(e.target); } });
+    }, { rootMargin: '800px 0px' });
+    lazySecs.forEach(function (s) { lo.observe(s); });
+  } else {
+    lazySecs.forEach(eagerAll);
+  }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- FV: Trigger on load ---------- */
-  const fvReveals = document.querySelectorAll('.fv .reveal');
-  fvReveals.forEach(el => {
-    const delay = parseInt(el.dataset.delay || 0, 10);
-    setTimeout(() => el.classList.add('is-visible'), delay + 200);
-  });
-
-  /* ---------- FAQ Accordion ---------- */
-  const faqItems = document.querySelectorAll('.faq__item');
-  faqItems.forEach(item => {
-    const q = item.querySelector('.faq__q');
-    if (!q) return;
-    q.addEventListener('click', () => {
-      const isOpen = item.classList.contains('is-open');
-      faqItems.forEach(other => other.classList.remove('is-open'));
-      if (!isOpen) item.classList.add('is-open');
-    });
-  });
-
-  /* ---------- Empathy Accordion ---------- */
-  const empathyItems = document.querySelectorAll('.empathy__acc-item');
-  empathyItems.forEach(item => {
-    const q = item.querySelector('.empathy__acc-q');
-    if (!q) return;
-    q.addEventListener('click', () => {
-      // 他を閉じて、クリックしたものだけトグル（一般的なFAQスタイル）
-      const isOpen = item.classList.contains('is-open');
-      empathyItems.forEach(other => other.classList.remove('is-open'));
-      if (!isOpen) item.classList.add('is-open');
-    });
-  });
-
-  /* ---------- Scroll handlers throttled with requestAnimationFrame ---------- */
-  const header = document.querySelector('.header');
-  const auroraEls = document.querySelectorAll('.aurora');
-  let scrollTicking = false;
-  let lastHeaderState = null;
-
-  function onScroll() {
-    const scrollY = window.pageYOffset;
-
-    // Header style toggle (only when state changes)
-    const newState = scrollY > 80 ? 'scrolled' : 'top';
-    if (newState !== lastHeaderState) {
-      if (newState === 'scrolled') {
-        header.style.background = 'rgba(255, 249, 248, 0.95)';
-        header.style.boxShadow = '0 4px 20px rgba(248, 121, 104, 0.08)';
-      } else {
-        header.style.background = 'rgba(255, 249, 248, 0.7)';
-        header.style.boxShadow = 'none';
-      }
-      lastHeaderState = newState;
+  // 楽しみな日の前の晩に：動画は近づいてから読み込み、消音で自動再生（ボードと同じ動き）
+  var video = document.getElementById('nightVideo');
+  var muteBtn = document.getElementById('nightMute');
+  function loadVideo() {
+    if (!video || video.getAttribute('src')) return;
+    video.src = video.getAttribute('data-src');
+    video.defaultMuted = true;
+    video.muted = true;
+    video.preload = 'auto';
+    var p = video.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  // ページの読み込みが終わってから見張り始める（FVの画像・フォントと通信を取り合わないように）
+  function watchVideo() {
+    if (hasIO) {
+      var vo = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { loadVideo(); vo.disconnect(); }
+        });
+      }, { rootMargin: '600px 0px' });
+      vo.observe(video);
+    } else {
+      loadVideo();
     }
+  }
+  if (video) {
+    if (document.readyState === 'complete') watchVideo();
+    else window.addEventListener('load', watchVideo);
+  }
+  if (muteBtn && video) {
+    muteBtn.addEventListener('click', function () {
+      loadVideo();
+      var next = !video.muted;
+      video.muted = next;
+      if (!next) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+      muteBtn.setAttribute('aria-label', next ? '音声をオンにする' : '音声をオフにする');
+      muteBtn.setAttribute('aria-pressed', next ? 'false' : 'true');
+      var on = muteBtn.querySelector('.mute-on'), off = muteBtn.querySelector('.mute-off');
+      if (on) on.hidden = !next;
+      if (off) off.hidden = next;
+    });
+  }
 
-    // Aurora parallax (only first 2 viewports to save CPU)
-    if (scrollY < window.innerHeight * 2) {
-      auroraEls.forEach((el, i) => {
-        const speed = 0.05 + (i % 3) * 0.03;
-        el.style.transform = `translate3d(0, ${scrollY * speed}px, 0)`;
+  // 買う前に知っておきたいこと（qa-）・よくある質問（fq-）：1つずつ開く（ボードと同じ動き）
+  // 枠の中スクロールはやめ、開いた分だけセクションが伸びる
+  [['.qa-root', 'qa'], ['.fq-root', 'fq']].forEach(function (pair) {
+    var root = document.querySelector(pair[0]);
+    if (!root) return;
+    var p = pair[1];
+    var lis = root.querySelectorAll('.' + p + '-li');
+    Array.prototype.forEach.call(root.querySelectorAll('.' + p + '-q'), function (btn) {
+      btn.addEventListener('click', function () {
+        var li = btn.closest('.' + p + '-li');
+        var opening = !li.classList.contains('is-open');
+        Array.prototype.forEach.call(lis, function (o) {
+          o.classList.remove('is-open');
+          var q = o.querySelector('.' + p + '-q');
+          if (q) q.setAttribute('aria-expanded', 'false');
+        });
+        if (opening) {
+          li.classList.add('is-open');
+          btn.setAttribute('aria-expanded', 'true');
+        }
       });
-    }
-
-    scrollTicking = false;
-  }
-
-  window.addEventListener('scroll', () => {
-    if (!scrollTicking) {
-      requestAnimationFrame(onScroll);
-      scrollTicking = true;
-    }
-  }, { passive: true });
-
-  /* ---------- Smooth Scroll ---------- */
-  document.querySelectorAll('a[href^="#"]').forEach(link => {
-    link.addEventListener('click', (e) => {
-      const href = link.getAttribute('href');
-      if (href === '#' || href.length <= 1) return;
-      const target = document.querySelector(href);
-      if (target) {
-        e.preventDefault();
-        const offset = 80;
-        const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
-        window.scrollTo({ top, behavior: 'smooth' });
-      }
     });
   });
 
-  /* (Aurora parallax merged into onScroll above for perf) */
-
-  /* ---------- Dynamic Particles (reduced for perf) ---------- */
-  const fvParticles = document.querySelector('.fv__particles');
-  if (fvParticles && window.innerWidth > 768) {
-    for (let i = 0; i < 4; i++) {
-      const particle = document.createElement('span');
-      particle.style.left = Math.random() * 100 + '%';
-      particle.style.animationDelay = -Math.random() * 12 + 's';
-      particle.style.animationDuration = (10 + Math.random() * 8) + 's';
-      const size = 2 + Math.random() * 4;
-      particle.style.width = size + 'px';
-      particle.style.height = size + 'px';
-      fvParticles.appendChild(particle);
-    }
-  }
-
-  /* ---------- Sticky CTA Show/Hide ---------- */
-  const stickyCTA = document.getElementById('stickyCTA');
-  const fv = document.querySelector('.fv');
-  const ctaMid = document.querySelector('.cta-mid');
-  const ctaFinal = document.querySelector('.cta-final');
-  if (stickyCTA && fv) {
-    const updateStickyCTA = () => {
-      const inFV = fv.getBoundingClientRect().bottom > 0 && fv.getBoundingClientRect().top < window.innerHeight;
-      const inCtaMid = ctaMid && ctaMid.getBoundingClientRect().bottom > 0 && ctaMid.getBoundingClientRect().top < window.innerHeight;
-      const inCtaFinal = ctaFinal && ctaFinal.getBoundingClientRect().bottom > 0 && ctaFinal.getBoundingClientRect().top < window.innerHeight;
-      if (inFV || inCtaMid || inCtaFinal) {
-        stickyCTA.classList.remove('is-visible');
-      } else if (fv.getBoundingClientRect().bottom <= 0) {
-        stickyCTA.classList.add('is-visible');
-      }
-    };
-    window.addEventListener('scroll', updateStickyCTA, { passive: true });
-    updateStickyCTA();
-  }
-
-  /* ---------- Magnetic Buttons ---------- */
-  const magneticBtns = document.querySelectorAll('.magnetic-btn');
-  magneticBtns.forEach(btn => {
-    btn.addEventListener('mousemove', (e) => {
-      const rect = btn.getBoundingClientRect();
-      const x = e.clientX - rect.left - rect.width / 2;
-      const y = e.clientY - rect.top - rect.height / 2;
-      btn.style.transform = `translate(${x * 0.15}px, ${y * 0.15}px) translateY(-3px)`;
+  // 追従バー：FVと最終CTAのボタンが画面にない間だけ表示
+  var sticky = document.querySelector('.sticky-wrap');
+  var watched = [document.getElementById('fvBtn'), document.getElementById('finalBtn')].filter(Boolean);
+  if (sticky && watched.length && hasIO) {
+    var visible = new Set();
+    var so = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target);
+      });
+      sticky.classList.toggle('is-on', visible.size === 0);
     });
-    btn.addEventListener('mouseleave', () => {
-      btn.style.transform = '';
+    watched.forEach(function (el) { so.observe(el); });
+  } else if (sticky) {
+    sticky.classList.add('is-on');
+  }
+})();
+
+// スクロールで現れるアニメーション：見出し・文章・カード・画像・ボタンが、画面に入るときに下からふわっと現れる
+// FV（最初の画面）と追従バーは対象外（表示速度に影響させないため）。動きを減らす設定の端末では何もしない
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var SEL = 'h2,h3,p,li,img,figure,a,button,table,picture';
+  var SKIP = { V2Sp01FvB: 1, V2SpB13Sticky: 1 };
+  var items = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.sec[data-board]'), function (sec) {
+    if (SKIP[sec.getAttribute('data-board')]) return;
+    Array.prototype.forEach.call(sec.querySelectorAll(SEL), function (el) {
+      if (el.closest('[aria-hidden="true"], .qa-body, .fq-body')) return;
+      for (var p = el.parentElement; p && p !== sec; p = p.parentElement) if (p.__rv) return;
+      el.__rv = 1;
+      items.push(el);
     });
   });
-
-  /* ---------- Number Count-up ---------- */
-  const countEls = document.querySelectorAll('.count-up');
-  const countUp = (el) => {
-    const target = parseInt(el.dataset.target, 10);
-    const duration = 1800;
-    const start = performance.now();
-    const formatter = new Intl.NumberFormat('en-US');
-    const animate = (now) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      const current = Math.floor(target * eased);
-      el.textContent = formatter.format(current);
-      if (progress < 1) requestAnimationFrame(animate);
-      else el.textContent = formatter.format(target);
-    };
-    requestAnimationFrame(animate);
+  if (!items.length) return;
+  var vh = function () { return window.innerHeight || document.documentElement.clientHeight; };
+  // 読み込み時にすでに画面内にあるものは隠さない
+  items = items.filter(function (el) { return el.getBoundingClientRect().top > vh() * 0.92; });
+  items.forEach(function (el) { el.classList.add('rv'); });
+  document.documentElement.classList.add('anim');
+  var done = function (el) {
+    el.classList.remove('rv', 'in');
+    el.style.transitionDelay = '';
   };
-  const countObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        countUp(entry.target);
-        countObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.5 });
-  countEls.forEach(el => countObserver.observe(el));
-
-  /* ---------- Hamburger / Drawer ---------- */
-  const hamburger = document.querySelector('.hamburger');
-  const drawer = document.querySelector('.drawer');
-  const overlay = document.querySelector('.drawer-overlay');
-  const drawerLinks = document.querySelectorAll('.drawer__link, .drawer__cta');
-
-  function openDrawer() {
-    hamburger.classList.add('is-active');
-    hamburger.setAttribute('aria-expanded', 'true');
-    drawer.classList.add('is-open');
-    drawer.setAttribute('aria-hidden', 'false');
-    overlay.classList.add('is-active');
-    document.body.classList.add('drawer-open');
-  }
-
-  function closeDrawer() {
-    hamburger.classList.remove('is-active');
-    hamburger.setAttribute('aria-expanded', 'false');
-    drawer.classList.remove('is-open');
-    drawer.setAttribute('aria-hidden', 'true');
-    overlay.classList.remove('is-active');
-    document.body.classList.remove('drawer-open');
-  }
-
-  if (hamburger) {
-    hamburger.addEventListener('click', () => {
-      hamburger.classList.contains('is-active') ? closeDrawer() : openDrawer();
-    });
-  }
-  if (overlay) overlay.addEventListener('click', closeDrawer);
-  drawerLinks.forEach(link => link.addEventListener('click', closeDrawer));
-
-});
+  var check = function () {
+    var limit = vh() * 0.9, n = 0, rest = [];
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i];
+      if (el.getBoundingClientRect().top < limit) {
+        el.style.transitionDelay = Math.min(n++, 5) * 0.07 + 's';
+        el.classList.add('in');
+        (function (e) { setTimeout(function () { done(e); }, 1300); })(el);
+      } else rest.push(el);
+    }
+    items = rest;
+    if (!items.length) { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); }
+  };
+  var ticking = false;
+  var onScroll = function () {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; check(); });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  requestAnimationFrame(check);
+})();
