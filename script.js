@@ -161,3 +161,17 @@
   window.addEventListener('resize', onScroll);
   requestAnimationFrame(check);
 })();
+
+/* マウスに少しついてくるボタン：現行LPと同じ動き（2026-12-18 利用者「ボタンのアニメーションは現行LPと同じに」）
+   現行LPと同じく、ボタンの中心からのずれの0.15倍だけ動かし、少し持ち上げる。マウスが離れたら元に戻す */
+(function () {
+  var btns = document.querySelectorAll('.magnetic-btn, #fvBtn, #p-fvBtn');
+  [].forEach.call(btns, function (btn) {
+    btn.addEventListener('mousemove', function (e) {
+      var r = btn.getBoundingClientRect();
+      var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+      btn.style.transform = 'translate(' + x * 0.15 + 'px, ' + y * 0.15 + 'px) translateY(-3px)';
+    });
+    btn.addEventListener('mouseleave', function () { btn.style.transform = ''; });
+  });
+})();
