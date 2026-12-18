@@ -90,9 +90,12 @@
   }
 
   // 追従バー：FVと最終CTAのボタンが画面にない間だけ表示（SP と PC それぞれ）
-  [['.sticky-wrap', 'fvBtn', 'finalBtn'], ['.pc-sticky', 'p-fvBtn', 'p-finalBtn']].forEach(function (set) {
+  // 中間CTA（CtaMid1・CtaMid2）のボタンが見えている間も追従バーを隠す（2026-12-18 利用者指示・スマホ/PC共通）
+  [['.sticky-wrap', 'fvBtn', 'finalBtn', '.page'], ['.pc-sticky', 'p-fvBtn', 'p-finalBtn', '.pcpage']].forEach(function (set) {
     var sticky = document.querySelector(set[0]);
     var watched = [document.getElementById(set[1]), document.getElementById(set[2])].filter(Boolean);
+    var root = document.querySelector(set[3]);
+    if (root) Array.prototype.forEach.call(root.querySelectorAll('[data-board*="CtaMid"] a[href*="amenity-lab.shop"]'), function (a) { watched.push(a); });
     if (sticky && watched.length && hasIO) {
       var visible = new Set();
       var so = new IntersectionObserver(function (entries) {

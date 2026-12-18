@@ -4210,7 +4210,7 @@ a { color: inherit; text-decoration: none; }
   30%  { opacity: 1; transform: scaleX(0); }
   100% { opacity: 1; transform: scaleX(1); }
 }
-@keyframes fv-fadein-pc-product{
+@keyframes fv-fadein-pc-product-pc{
   from { opacity: 0; transform: translateX(-50%) rotate(8deg) translateY(12px); }
   to   { opacity: 1; transform: translateX(-50%) rotate(8deg) translateY(0); }
 }
