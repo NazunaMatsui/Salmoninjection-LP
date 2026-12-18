@@ -1070,6 +1070,7 @@ a { color: inherit; text-decoration: none; }
 @font-face{font-family:'Shippori Mincho';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/shippori-mincho-400-extra.woff2) format('woff2');unicode-range:U+7FCC,U+FF08-FF09}
 @font-face{font-family:'Noto Sans JP';font-style:normal;font-weight:300;font-display:swap;src:url(fonts/noto-sans-jp-300-pc-extra.woff2) format('woff2');unicode-range:U+4E86,U+5148,U+5B8C,U+6255,U+652F}
 @font-face{font-family:'Shippori Mincho';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/shippori-mincho-400-pc-extra.woff2) format('woff2');unicode-range:U+3005,U+30D9,U+51FA,U+539F,U+5BBF,U+5C55,U+6295,U+7A3F,U+7D9A}
+@font-face{font-family:'Shippori Mincho';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/shippori-mincho-400-faq-extra.woff2) format('woff2');unicode-range:U+4F55,U+6599,U+671F,U+8840,U+8CFC,U+9001}
 
 /* ===== FV：開いた直後に文字・ボタンだけふわっと出す。背景の写真（LCP）・商品写真・ロゴ・メニューは最初から表示 ===== */
 @keyframes fvIn{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
@@ -1125,6 +1126,18 @@ a { color: inherit; text-decoration: none; }
    スマホ：13px → 18px（字間3px）。PC：17px → 20px（字間3px）。固定CTA（追従ボタン）は変えない */
 .page :is([data-board="V2SpBCtaMid1"], [data-board="V2SpBCtaMid2"], [data-board="V2SpB11Final"]) a.btn-primary .btn-label { font-size: 18px; letter-spacing: 3px; }
 .pcpage :is([data-board="V2PcBCtaMid1"], [data-board="V2PcBCtaMid2"], [data-board="V2PcB11Final"]) a.btn-primary .btn-label { font-size: 20px; letter-spacing: 3px; }
+/* スマホの固定CTA：価格を大きく（27px → 30px）、「定期購入なし/送料無料」を小さく（10.5px → 9.5px）（2026-12-18 利用者の依頼）
+   価格が大きくなる分、（税込）を少し小さくし、ボタンは文字の大きさを変えずに左右の余白を少し詰めて右へ寄せる（右端の位置は同じ） */
+.page [data-board="V2SpB13Sticky"] #sticky > p:nth-of-type(1) { font-size: 30px !important; line-height: 33px !important; top: 9.5px !important; height: 33px !important; width: 150px !important; }
+.page [data-board="V2SpB13Sticky"] #sticky > p:nth-of-type(1) small { font-size: 9px !important; margin-left: 3px !important; }
+.page [data-board="V2SpB13Sticky"] #sticky > p:nth-of-type(2) { font-size: 9.5px !important; letter-spacing: 0.6px !important; line-height: 14px !important; top: 43.5px !important; height: 14px !important; width: auto !important; }
+.page [data-board="V2SpB13Sticky"] #sticky > a[href*="cart/"] { left: 175px !important; width: 179.17px !important; padding-left: 16px !important; padding-right: 16px !important; }
+/* 「買う前に知っておきたいこと」の質問（1本で何回使えますか？など）：太字（500）→ 細字（400）。PCは文字が小さいので、質問 14px → 18px・答え 13px → 15px（2026-12-18 利用者の依頼） */
+.page [data-board="V2Sp02cFaq"] .qa-q > span:nth-child(2), .pcpage [data-board="V2PcB02cFaq"] .qa-q > span:nth-child(2) { font-weight: 400 !important; }
+.pcpage [data-board="V2PcB02cFaq"] .qa-q > span:nth-child(2) { font-size: 18px !important; line-height: 30px !important; }
+.pcpage [data-board="V2PcB02cFaq"] .qa-body p { font-size: 15px !important; line-height: 27px !important; }
+/* 各セクションの中身（section）を外枠の下端まで伸ばす。フォントの違いで中身が1px足りないと、下に薄い線（隙間）が見えるため（2026-12-18 利用者「まだ隙間がある」） */
+.sec > div > section:only-child { min-height: 100%; }
 @keyframes cta-shine { 0% { left: -100%; } 60% { left: 150%; } 100% { left: 150%; } }
 @keyframes cta-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 #fvBtn > span[aria-hidden]:first-child, #p-fvBtn > span[aria-hidden]:first-child,
