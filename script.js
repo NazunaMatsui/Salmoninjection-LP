@@ -111,45 +111,119 @@
   });
 })();
 
-// スクロールで現れるアニメーション：見出し・文章・カード・画像・ボタンが、画面に入るときに下からふわっと現れる
-// FV（最初の画面）と追従バーは対象外（表示速度に影響させないため）。動きを減らす設定の端末では何もしない
+// アニメーション：参考ページ（amenity-lab.shop/pages/injection）と同じ動きにする（2026-12-18 利用者「アニメーションこんな感じにしたい」「全部変えて」）
+// 同日「もう少しゆっくりふわっと」：1秒→1.4秒・ずらし0.11秒→0.15秒・浮き上がる幅を少し大きく（スマホ16→24px、PC20→30px）。Q&Aも同じ割合でゆっくりに
+// ・スクロールで表示：セクションの上の端が画面の下から10%の位置まで来たら、そのセクションの中身を上から順に自動でふわっと出す
+//   （1つ1秒・0.11秒ずつずらす・最後でも1.6秒まで）。背景のような大きな要素は浮き上がらず、薄い→濃いだけ
+// ・Q&A（買う前に知っておきたいこと）：Qごとに、カードが左から入り → Q番号がぽんと弾んで出て → 質問 → ＋のアイコンの順
+// ・金色のグラデーション文字：ゆっくり光が流れる（CSSの .gold-shine）
+// FV（最初の画面）と追従ボタンは対象外（FVはCSSで読み込み直後に再生）。動きを減らす設定の端末では何もしない
+// iPhoneのSafariではCSSの切り替えだけだと「ふわっ」が飛ばされることがあるため、参考ページと同じく動きはJSから直接再生する
 (function () {
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 金色のグラデーション文字（文字の形に切り抜いたグラデーション）に光を流す
+  Array.prototype.forEach.call(document.querySelectorAll('.sec [style*="background-clip: text"]'), function (el) {
+    if (/linear-gradient/.test(el.getAttribute('style'))) el.classList.add('gold-shine');
+  });
+  // チャットの吹き出し（楽しみな日の前の晩に）：セクションが画面の下から15%の位置まで来たら、ゆっくり順番に出す（2026-12-18 利用者の依頼）
+  // それまでは止めておく（nb-wait）。読み込み時にすでに見えているときは、そのまま再生する
+  (function () {
+    var secs = [].filter.call(document.querySelectorAll('[data-board$="02dNightBefore"]'), function (s) { return s.offsetHeight; });
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    secs = secs.filter(function (s) { if (s.getBoundingClientRect().top > h * 0.85) { s.classList.add('nb-wait'); return true; } return false; });
+    if (!secs.length) return;
+    var go = function () {
+      var line = (window.innerHeight || document.documentElement.clientHeight) * 0.85;
+      secs = secs.filter(function (s) { if (s.getBoundingClientRect().top < line) { s.classList.remove('nb-wait'); return false; } return true; });
+      if (!secs.length) window.removeEventListener('scroll', go);
+    };
+    window.addEventListener('scroll', go, { passive: true });
+  })();
+  if (reduce || !(document.body && document.body.animate)) return;
   var SEL = 'h2,h3,p,li,img,figure,a,button,table,picture';
   var SKIP = { V2Sp01FvB: 1, V2SpB13Sticky: 1, V2Pc01FvB: 1, V2PcB13Sticky: 1 };
-  var items = [];
+  var STEP = 150, MAX_DELAY = 2200, EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  var vh = function () { return window.innerHeight || document.documentElement.clientHeight; };
+  var groups = [];
   Array.prototype.forEach.call(document.querySelectorAll('.sec[data-board]'), function (sec) {
     if (SKIP[sec.getAttribute('data-board')]) return;
+    if (!sec.offsetHeight) return;                       // 表示していない方（スマホ表示中のPC版など）は対象外
+    var sr = sec.getBoundingClientRect();
+    if (sr.top < vh() * 0.92) return;                    // 読み込み時にすでに画面に入っているセクションは隠さない
+    var qa = /02cFaq$/.test(sec.getAttribute('data-board'));
+    var items = [], qas = [];
     Array.prototype.forEach.call(sec.querySelectorAll(SEL), function (el) {
-      // ご愛用者様の声（流れる口コミカード）の中身は動かさない（2026-12-18 利用者「この中身はアニメーションつけなくていい」）
-      if (el.closest('[aria-hidden="true"], .qa-body, .fq-body, [data-board$="B04bReviews"] .v-track')) return;
+      // ご愛用者様の声（流れる口コミカード）の中身・開いて読む答えは動かさない
+      // チャットの吹き出し（楽しみな日の前の晩に）は、専用の動き（下の nb-wait）で出すので対象外
+      if (el.closest('[aria-hidden="true"], .qa-body, .fq-body, [data-board$="B04bReviews"] .v-track, .nb-row')) return;
+      if (qa && el.closest('.qa-li')) { if (el.classList.contains('qa-li')) qas.push(el); return; }
       for (var p = el.parentElement; p && p !== sec; p = p.parentElement) if (p.__rv) return;
+      if (!el.offsetWidth && !el.offsetHeight) return;
       el.__rv = 1;
-      items.push(el);
+      var r = el.getBoundingClientRect();
+      items.push({ el: el, top: r.top, left: r.left, big: r.width >= sr.width * 0.95 && r.height >= sr.height * 0.5 });
     });
+    items.sort(function (a, b) { return a.top - b.top || a.left - b.left; });
+    items.forEach(function (o) { o.el.classList.add(o.big ? 'rv-bg' : 'rv'); });
+    qas.forEach(function (li) {
+      li.classList.add('rv-l');
+      var q = li.querySelector('.qa-q');
+      if (!q) return;
+      var k = q.children;
+      if (k[0]) k[0].classList.add('rv-pop');
+      if (k[1]) k[1].classList.add('rv-l');
+      if (k[2]) k[2].classList.add('rv-l');
+    });
+    if (items.length || qas.length) groups.push({ sec: sec, items: items, qas: qas });
   });
-  if (!items.length) return;
-  var vh = function () { return window.innerHeight || document.documentElement.clientHeight; };
-  // 読み込み時にすでに画面内にあるものは隠さない
-  items = items.filter(function (el) { return el.getBoundingClientRect().top > vh() * 0.92; });
-  items.forEach(function (el) { el.classList.add('rv'); });
+  if (!groups.length) return;
   document.documentElement.classList.add('anim');
-  var done = function (el) {
-    el.classList.remove('rv', 'in');
-    el.style.transitionDelay = '';
+  var pc = function (el) { return !!el.closest('.pcpage'); };
+  var play = function (el, cls, parts) {
+    el.classList.remove(cls);
+    parts.forEach(function (p) { try { el.animate(p.k, { duration: p.d, delay: p.delay || 0, easing: p.e, fill: 'backwards' }); } catch (err) {} });
+  };
+  var rise = function (el, delay) {                     // 見出し・写真・文章：1秒でふわっと上がる
+    var y = pc(el) ? 30 : 24;
+    play(el, 'rv', [
+      { k: [{ opacity: 0 }, { opacity: 1 }], d: 1400, e: 'ease', delay: delay },
+      { k: [{ translate: '0 ' + y + 'px' }, { translate: '0 0' }], d: 1400, e: EASE_OUT, delay: delay }
+    ]);
+  };
+  var fadeBg = function (el, delay) { play(el, 'rv-bg', [{ k: [{ opacity: 0 }, { opacity: 1 }], d: 1400, e: 'ease', delay: delay }]); };
+  var fromLeft = function (el, delay) {                 // Q&A：左から入る
+    var x = pc(el) ? -23 : -18;
+    play(el, 'rv-l', [
+      { k: [{ opacity: 0 }, { opacity: 1 }], d: 1000, e: 'ease', delay: delay },
+      { k: [{ translate: x + 'px 0' }, { translate: '0 0' }], d: 1000, e: EASE_OUT, delay: delay }
+    ]);
+  };
+  var pop = function (el, delay) {                      // Q番号：ぽんと弾んで出る
+    play(el, 'rv-pop', [
+      { k: [{ opacity: 0 }, { opacity: 1 }], d: 400, e: 'ease', delay: delay },
+      { k: [{ scale: '0.4' }, { scale: '1' }], d: 600, e: 'cubic-bezier(0.34, 1.8, 0.64, 1)', delay: delay }
+    ]);
+  };
+  var reveal = function (g) {
+    var n = 0;
+    g.items.forEach(function (o) {
+      if (o.big) { fadeBg(o.el, 0); return; }
+      rise(o.el, Math.min(n * STEP, MAX_DELAY)); n += 1;
+    });
+    var start = Math.min(n * STEP, MAX_DELAY);
+    g.qas.forEach(function (li, i) {
+      var t = start + i * 520, k = (li.querySelector('.qa-q') || {}).children || [];
+      fromLeft(li, t);
+      if (k[0]) pop(k[0], t + 130);
+      if (k[1]) fromLeft(k[1], t + 250);
+      if (k[2]) fromLeft(k[2], t + 450);
+    });
   };
   var check = function () {
-    var limit = vh() * 0.9, n = 0, rest = [];
-    for (var i = 0; i < items.length; i++) {
-      var el = items[i];
-      if (el.getBoundingClientRect().top < limit) {
-        el.style.transitionDelay = Math.min(n++, 5) * 0.07 + 's';
-        el.classList.add('in');
-        (function (e) { setTimeout(function () { done(e); }, 1300); })(el);
-      } else rest.push(el);
-    }
-    items = rest;
-    if (!items.length) { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); }
+    var line = vh() * 0.9, rest = [];
+    groups.forEach(function (g) { if (g.sec.getBoundingClientRect().top < line) reveal(g); else rest.push(g); });
+    groups = rest;
+    if (!groups.length) { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); }
   };
   var ticking = false;
   var onScroll = function () {
@@ -162,16 +236,3 @@
   requestAnimationFrame(check);
 })();
 
-/* マウスに少しついてくるボタン：現行LPと同じ動き（2026-12-18 利用者「ボタンのアニメーションは現行LPと同じに」）
-   現行LPと同じく、ボタンの中心からのずれの0.15倍だけ動かし、少し持ち上げる。マウスが離れたら元に戻す */
-(function () {
-  var btns = document.querySelectorAll('.magnetic-btn, #fvBtn, #p-fvBtn');
-  [].forEach.call(btns, function (btn) {
-    btn.addEventListener('mousemove', function (e) {
-      var r = btn.getBoundingClientRect();
-      var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
-      btn.style.transform = 'translate(' + x * 0.15 + 'px, ' + y * 0.15 + 'px) translateY(-3px)';
-    });
-    btn.addEventListener('mouseleave', function () { btn.style.transform = ''; });
-  });
-})();

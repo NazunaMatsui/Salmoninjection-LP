@@ -1138,26 +1138,65 @@ a { color: inherit; text-decoration: none; }
 .pcpage [data-board="V2PcB02cFaq"] .qa-body p { font-size: 15px !important; line-height: 27px !important; }
 /* 各セクションの中身（section）を外枠の下端まで伸ばす。フォントの違いで中身が1px足りないと、下に薄い線（隙間）が見えるため（2026-12-18 利用者「まだ隙間がある」） */
 .sec > div > section:only-child { min-height: 100%; }
-@keyframes cta-shine { 0% { left: -100%; } 60% { left: 150%; } 100% { left: 150%; } }
-@keyframes cta-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-#fvBtn > span[aria-hidden]:first-child, #p-fvBtn > span[aria-hidden]:first-child,
-[data-board="V2SpB13Sticky"] a[href*="cart/"] > span[aria-hidden]:first-child { animation: cta-shine 2.4s ease-in-out infinite; }
-#fvBtn { animation-name: fvIn, cta-float; animation-duration: .7s, 3s; animation-timing-function: cubic-bezier(.22,.61,.36,1), ease-in-out;
-  animation-delay: 0s, 0s; animation-iteration-count: 1, infinite; animation-fill-mode: both, none; }
-#p-fvBtn { animation: cta-float 3s ease-in-out infinite; }
-/* PCの固定CTAもふわふわ（2026-12-18 利用者「PCの固定CTAもふわふわできますか」。現行LPでは固定CTAは動かさないが、利用者の指示で追加） */
-.pc-sticky a.btn-primary { animation: cta-float 3s ease-in-out infinite; }
-#fvBtn > svg:last-child, #p-fvBtn > svg:last-child { transition: transform .3s; }
-@media (hover: hover) {
-  #fvBtn:hover, #p-fvBtn:hover { box-shadow: 0 25px 50px rgba(248, 121, 104, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; }  /* ボタンの影は style 属性にあるため !important で上書き */
-  #fvBtn:hover > svg:last-child, #p-fvBtn:hover > svg:last-child { transform: translateX(6px); }
-  #fvBtn:hover > span[aria-hidden]:first-child, #p-fvBtn:hover > span[aria-hidden]:first-child { animation-play-state: paused; }
-  [data-board="V2SpB13Sticky"] a[href*="cart/"]:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(248, 121, 104, 0.45) !important; }
-}
+/* ===== アニメーション：参考ページ（amenity-lab.shop/pages/injection）と同じ動き（2026-12-18 利用者「全部変えて」） =====
+   それまでの「現行LPと同じボタンの動き」（光2.4秒・ふわふわ8px・マウスについてくる）から置き換え */
+/* 1) スクロールで表示（動きはJS）：出る前の状態 */
+.anim .rv { opacity: 0; translate: 0 24px; transition: none !important; }
+.anim .pcpage .rv { translate: 0 30px; }
+.anim .rv-bg { opacity: 0; transition: none !important; }
+.anim .rv-l { opacity: 0; translate: -18px 0; transition: none !important; }
+.anim .pcpage .rv-l { translate: -23px 0; }
+.anim .rv-pop { opacity: 0; scale: 0.4; transition: none !important; }
+/* 2) FV：読み込み直後に、背景とヘッダー（ロゴ・カート）が1秒でフェード → 0.25秒後に文字・写真・価格・ボタンがまとめてふわっと上がる */
+@keyframes fvBgIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fvUp { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+@keyframes fvUpPc { from { opacity: 0; translate: 0 30px; } to { opacity: 1; translate: 0 0; } }
+.page [data-board="V2Sp01FvB"] > div, .pcpage [data-board="V2Pc01FvB"] > div, .pcbleed { animation: fvBgIn 1.4s ease both; }
+.page [data-board="V2Sp01FvB"] .fvsec > :nth-child(n+4):not(:nth-child(6)):not(:nth-child(12)) { animation: fvUp 1.4s cubic-bezier(0.22, 1, 0.36, 1) .3s both; }
+.pcpage [data-board="V2Pc01FvB"] .fvpc > :not(:nth-child(1)) { animation: fvUpPc 1.4s cubic-bezier(0.22, 1, 0.36, 1) .3s both; }
+/* 3) 金色のグラデーション文字：ゆっくり光が流れる（.gold-shine はJSで付ける） */
+.gold-shine { background-size: 220% 100% !important; animation: goldShine 4.8s ease-in-out 1.6s infinite; }
+@keyframes goldShine { 0%, 55% { background-position: 100% 0; } 100% { background-position: -20% 0; } }
+/* 4) 購入ボタン：光が横切る（3.6秒ごと）＋押すと少し沈む＋固定ボタン以外は上下にふわふわ（2.8秒）。
+   PCの固定ボタンは利用者の指示（2026-12-18「PCの固定CTAもふわふわ」）でふわふわを残す。それまでの光の帯・マウスについてくる動きは外す */
+a.lpcta { overflow: hidden !important; transition: filter .2s ease, translate .15s ease !important; }
+a.lpcta > span[aria-hidden]:first-child { display: none !important; }
+a.lpcta::before { display: none !important; animation: none !important; }
+a.lpcta::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.45) 50%, rgba(255,255,255,0) 100%); transform: skewX(-20deg); animation: btnShine 3.6s ease-in-out 2s infinite; pointer-events: none; }
+@keyframes btnShine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@keyframes ctaFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes ctaFloatPc { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.page a.lpcta { animation: ctaFloat 2.8s ease-in-out infinite !important; }
+.pcpage a.lpcta, .pc-sticky a.lpcta { animation: ctaFloatPc 2.8s ease-in-out infinite !important; }
+.page [data-board="V2SpB13Sticky"] a.lpcta { animation: none !important; }
+#fvBtn { animation: fvUp 1.4s cubic-bezier(0.22, 1, 0.36, 1) .3s both, ctaFloat 2.8s ease-in-out infinite !important; }
+#p-fvBtn { animation: fvUpPc 1.4s cubic-bezier(0.22, 1, 0.36, 1) .3s both, ctaFloatPc 2.8s ease-in-out infinite !important; }
+a.lpcta:hover { filter: brightness(1.06); }
+.page a.lpcta:active { translate: 0 1.5px; }
+.pcpage a.lpcta:active, .pc-sticky a.lpcta:active { translate: 0 2px; }
+/* 5) チャットの吹き出し（楽しみな日の前の晩に）：到達してから、ゆっくり順番に出す（2026-12-18 利用者「到達したらゆっくり吹き出し出てくるように」）
+   1つの吹き出し：アイコンがぽん → 「…」入力中（1.4秒）→ 吹き出しがふわっと（0.9秒）。次の吹き出しは2.4秒あと。止めておくのは .nb-wait の間（JSで外す） */
+@keyframes nbIn { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 100% { opacity: 1; transform: none; } }
+@keyframes nbType { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.85); } }
+[data-board$="02dNightBefore"] .nb-av { animation: nbIn .8s cubic-bezier(.2,1.25,.4,1) var(--nd) both !important; }
+[data-board$="02dNightBefore"] .nb-typing { animation: nbType 1.5s ease var(--nd) both !important; }
+[data-board$="02dNightBefore"] .nb-bubble { animation: nbIn 1s cubic-bezier(.22,1.15,.36,1) calc(var(--nd) + 1.3s) both !important; }
+[data-board$="02dNightBefore"] .nb-row:nth-of-type(1) { --nd: .5s; }
+[data-board$="02dNightBefore"] .nb-row:nth-of-type(2) { --nd: 2.9s; }
+[data-board$="02dNightBefore"] .nb-row:nth-of-type(3) { --nd: 5.3s; }
+.nb-wait .nb-av, .nb-wait .nb-typing, .nb-wait .nb-bubble, .nb-wait .nb-typing i { animation-play-state: paused !important; }
+/* 6) ヘッダーの帯：透けない白にする（2026-12-18 利用者「ヘッダーは透明ではなく白にして、背景透けないように」）。ぼかし（すりガラス）も不要なので外す */
+.page [data-board="V2Sp01FvB"] .fvsec > span:first-child, .pcpage header { background-color: #fff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* 7) スマホの固定CTA：画面の一番下（ホームバーの所）に、後ろのページが見える隙間があったため、帯の色を下へ延ばして埋める（2026-12-18 利用者「固定CTA下の方隙間」）
+   上側は今までどおり切る（帯の上の影の見え方は変えない）。下だけ切らずに延ばす */
+.page .sticky-wrap { overflow: visible !important; clip-path: inset(0 0 -400px 0); }
+.page [data-board="V2SpB13Sticky"] #sticky::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 400px; background-color: rgb(255, 249, 248); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
-  .pc-sticky a.btn-primary,
-  #fvBtn, #p-fvBtn, #fvBtn > span[aria-hidden]:first-child, #p-fvBtn > span[aria-hidden]:first-child,
-  [data-board="V2SpB13Sticky"] a[href*="cart/"] > span[aria-hidden]:first-child { animation: none; }
+  .page [data-board="V2Sp01FvB"] > div, .pcpage [data-board="V2Pc01FvB"] > div, .pcbleed,
+  .page [data-board="V2Sp01FvB"] .fvsec > *, .pcpage [data-board="V2Pc01FvB"] .fvpc > *,
+  .gold-shine, a.lpcta, a.lpcta::after, #fvBtn, #p-fvBtn,
+  [data-board$="02dNightBefore"] .nb-av, [data-board$="02dNightBefore"] .nb-bubble { animation: none !important; }
+  [data-board$="02dNightBefore"] .nb-typing { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) { .pc-sticky { transition: none; } .infl-rail { animation: none; } }
 /* ===== 現行LPのCSS（PC：幅1280pxで固定。中間CTA・仕組み・ベネフィット・最終CTAのみ） ===== */
