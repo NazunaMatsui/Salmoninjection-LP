@@ -1108,7 +1108,11 @@ a { color: inherit; text-decoration: none; }
   .pcpage summary::-webkit-details-marker { display: none; }
   .pcpage summary::marker { content: ''; }
 }
-@media (prefers-reduced-motion: reduce) { .pc-sticky { transition: none; } }
+/* インフルエンサー画像の列：現行LP（insta-scroll 50s）と同じく、左へゆっくり流れ続ける。1周＝同じ8枚の並び（192px×8） */
+.infl-rail { position: absolute; left: 0; top: 0; width: 0; height: 0; animation: infl-flow 50s linear infinite; will-change: transform; }
+.pcpage .infl-rail { width: 375px; height: 4000px; top: -269px; }
+@keyframes infl-flow { from { transform: translateX(0); } to { transform: translateX(-1536px); } }
+@media (prefers-reduced-motion: reduce) { .pc-sticky { transition: none; } .infl-rail { animation: none; } }
 /* ===== 現行LPのCSS（PC：幅1280pxで固定。中間CTA・仕組み・ベネフィット・最終CTAのみ） ===== */
 /* ========================================
    SC SALMON INJECTION - LP v3
