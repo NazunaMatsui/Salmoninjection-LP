@@ -1112,6 +1112,11 @@ a { color: inherit; text-decoration: none; }
 .infl-rail { position: absolute; left: 0; top: 0; width: 0; height: 0; animation: infl-flow 50s linear infinite; will-change: transform; }
 .pcpage .infl-rail { width: 375px; height: 4000px; top: -269px; }
 @keyframes infl-flow { from { transform: translateX(0); } to { transform: translateX(-1536px); } }
+/* ビフォーアフターのカード列：流さない。スマホは横スワイプで2枚目へ（スクロールバーは出さない） */
+.v-track.v-static { animation: none !important; transform: none !important; }
+.page .v-rail:has(> .v-static) { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: 22px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.page .v-rail:has(> .v-static)::-webkit-scrollbar { display: none; }
+.page .v-static > article { scroll-snap-align: start; }
 @media (prefers-reduced-motion: reduce) { .pc-sticky { transition: none; } .infl-rail { animation: none; } }
 /* ===== 現行LPのCSS（PC：幅1280pxで固定。中間CTA・仕組み・ベネフィット・最終CTAのみ） ===== */
 /* ========================================
