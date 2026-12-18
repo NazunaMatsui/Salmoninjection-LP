@@ -121,7 +121,8 @@
   Array.prototype.forEach.call(document.querySelectorAll('.sec[data-board]'), function (sec) {
     if (SKIP[sec.getAttribute('data-board')]) return;
     Array.prototype.forEach.call(sec.querySelectorAll(SEL), function (el) {
-      if (el.closest('[aria-hidden="true"], .qa-body, .fq-body')) return;
+      // ご愛用者様の声（流れる口コミカード）の中身は動かさない（2026-12-18 利用者「この中身はアニメーションつけなくていい」）
+      if (el.closest('[aria-hidden="true"], .qa-body, .fq-body, [data-board$="B04bReviews"] .v-track')) return;
       for (var p = el.parentElement; p && p !== sec; p = p.parentElement) if (p.__rv) return;
       el.__rv = 1;
       items.push(el);
