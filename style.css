@@ -1132,6 +1132,8 @@ a { color: inherit; text-decoration: none; }
 #fvBtn { animation-name: fvIn, cta-float; animation-duration: .7s, 3s; animation-timing-function: cubic-bezier(.22,.61,.36,1), ease-in-out;
   animation-delay: 0s, 0s; animation-iteration-count: 1, infinite; animation-fill-mode: both, none; }
 #p-fvBtn { animation: cta-float 3s ease-in-out infinite; }
+/* PCの固定CTAもふわふわ（2026-12-18 利用者「PCの固定CTAもふわふわできますか」。現行LPでは固定CTAは動かさないが、利用者の指示で追加） */
+.pc-sticky a.btn-primary { animation: cta-float 3s ease-in-out infinite; }
 #fvBtn > svg:last-child, #p-fvBtn > svg:last-child { transition: transform .3s; }
 @media (hover: hover) {
   #fvBtn:hover, #p-fvBtn:hover { box-shadow: 0 25px 50px rgba(248, 121, 104, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important; }  /* ボタンの影は style 属性にあるため !important で上書き */
@@ -1140,6 +1142,7 @@ a { color: inherit; text-decoration: none; }
   [data-board="V2SpB13Sticky"] a[href*="cart/"]:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(248, 121, 104, 0.45) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .pc-sticky a.btn-primary,
   #fvBtn, #p-fvBtn, #fvBtn > span[aria-hidden]:first-child, #p-fvBtn > span[aria-hidden]:first-child,
   [data-board="V2SpB13Sticky"] a[href*="cart/"] > span[aria-hidden]:first-child { animation: none; }
 }
