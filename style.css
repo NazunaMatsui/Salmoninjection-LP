@@ -1121,6 +1121,10 @@ a { color: inherit; text-decoration: none; }
    現行LP：FV・中間・最終のボタンは上下にふわふわ（btn-float 3秒・8px）＋光が流れる（shimmer 2.4秒）。追従ボタンは光が流れるだけ。
    中間・最終・PCの固定ボタンは現行LPの部品なので、すでに同じ動き。ここではFV（スマホ・PC）とスマホの追従ボタンを合わせる。
    光はボタン内にもともとある斜めの白い帯（幅50%・-20度）を、現行LPと同じ位置（-100%→150%）で動かす */
+/* 中間CTA・最終CTAのボタンの文字を、FVのボタンと同じ大きさ・字間にする（2026-12-18 利用者「FVのCTAのコピーのサイズを他のCTAにも。固定CTAは除き」）
+   スマホ：13px → 18px（字間3px）。PC：17px → 20px（字間3px）。固定CTA（追従ボタン）は変えない */
+.page :is([data-board="V2SpBCtaMid1"], [data-board="V2SpBCtaMid2"], [data-board="V2SpB11Final"]) a.btn-primary .btn-label { font-size: 18px; letter-spacing: 3px; }
+.pcpage :is([data-board="V2PcBCtaMid1"], [data-board="V2PcBCtaMid2"], [data-board="V2PcB11Final"]) a.btn-primary .btn-label { font-size: 20px; letter-spacing: 3px; }
 @keyframes cta-shine { 0% { left: -100%; } 60% { left: 150%; } 100% { left: 150%; } }
 @keyframes cta-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 #fvBtn > span[aria-hidden]:first-child, #p-fvBtn > span[aria-hidden]:first-child,
