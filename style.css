@@ -1091,19 +1091,20 @@ a { color: inherit; text-decoration: none; }
   .page { display: none; }
   body { background: #fff5f3; }
   .pcwrap { display: block; position: relative; overflow: hidden; }
-  .pcpage { width: 1280px; position: relative; left: calc((100% - 1280px * var(--pz, 1)) / 2); overflow: hidden; transform: scale(var(--pz, 1)); transform-origin: 0 0; padding-bottom: 74px; }
-  .pc-sticky { display: flex; justify-content: center; align-items: flex-end; position: fixed; left: 0; right: 0; bottom: 0; height: calc(74px * var(--pz, 1)); z-index: 60; overflow-x: clip; transform: translateY(110%); transition: transform .45s cubic-bezier(.4,0,.2,1); pointer-events: none; }
-  .pc-sticky.is-on { transform: translateY(0); }
+  .pcpage { width: 1280px; position: relative; left: calc((100% - 1280px * var(--pz, 1)) / 2); overflow: hidden; transform: scale(var(--pz, 1)); transform-origin: 0 0; }
+  /* PC固定CTA（2026-12-18 ボード更新）：帯なし・右下にボタンだけ。位置は現行LPと同じ（.clp .fv__cta--pc-fixed：fixed / bottom 24px / right 2%）
+     出し入れは .is-on。transform を付けると中の fixed の基準がずれるため、透明度と visibility だけで切り替える */
+  .pc-sticky { display: block; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility .35s ease; }
+  .pc-sticky.is-on { opacity: 1; visibility: visible; }
   .pcbleed { position: absolute; inset: 0; pointer-events: none; }
   .pcbleed > div { position: absolute; left: 0; right: 0; }
   /* 横幅いっぱいの背景は全幅の帯の側だけで見せる（1280px枠の中と二重にならないように。境目の線は帯側に写している） */
   .pcpage .pc-bgoff { background-image: none !important; background-color: transparent !important; border-top-color: transparent !important; border-bottom-color: transparent !important; }
   .pcpage .pc-boff::before, .pcpage .pc-aoff::after { background: none !important; }
+  /* 広い画面：カードの列や流れる口コミを1280px枠で切らず、画面の端まで見せる（縦方向は今までどおり切る） */
+  html.pc-wide .pcpage, html.pc-wide .pcpage .pc-ovx { overflow-x: visible !important; overflow-y: clip !important; }
   .pcbleed-edge > i { position: absolute; top: 0; bottom: 0; width: 50%; left: 0; }
   .pcbleed-edge > i + i { left: 50%; }
-  /* 追従バーの背景も画面の左右端まで（中身は1280pxのまま中央） */
-  .pc-sticky { background: rgba(255, 249, 248, 0.96); border-top: 1px solid rgba(255, 200, 195, 0.5); box-shadow: rgba(248, 121, 104, 0.12) 0 -10px 30px 0; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  .pc-sticky__in { flex: none; width: 1280px; height: 74px; transform: scale(var(--pz, 1)); transform-origin: 50% 100%; pointer-events: auto; }
   .pcpage summary::-webkit-details-marker { display: none; }
   .pcpage summary::marker { content: ''; }
 }
@@ -6312,3 +6313,7 @@ a { color: inherit; text-decoration: none; }
 
 /* V2PcB11Final */
 .pcpage .sec[data-board="V2PcB11Final"] .cta-mid .section-inner>.btn-primary{display:none}
+
+/* V2PcB13Sticky */
+.pc-sticky .fv__cta--pc-fixed{background:none!important;background-color:transparent!important;box-shadow:none!important;border:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.pc-sticky .is-bare .fv__cta, .pc-sticky .is-bare .fv__cta--pc-fixed, .pc-sticky .is-bare .fv__cta-wrap{background:none!important;background-color:transparent!important;box-shadow:none!important;border:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
