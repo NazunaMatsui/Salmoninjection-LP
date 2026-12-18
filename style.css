@@ -1179,17 +1179,46 @@ a.lpcta:hover { filter: brightness(1.06); }
 @keyframes nbIn { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 100% { opacity: 1; transform: none; } }
 @keyframes nbType { 0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.85); } }
 [data-board$="02dNightBefore"] .nb-av { animation: nbIn .8s cubic-bezier(.2,1.25,.4,1) var(--nd) both !important; }
-[data-board$="02dNightBefore"] .nb-typing { animation: nbType 1.5s ease var(--nd) both !important; }
-[data-board$="02dNightBefore"] .nb-bubble { animation: nbIn 1s cubic-bezier(.22,1.15,.36,1) calc(var(--nd) + 1.3s) both !important; }
-[data-board$="02dNightBefore"] .nb-row:nth-of-type(1) { --nd: .5s; }
-[data-board$="02dNightBefore"] .nb-row:nth-of-type(2) { --nd: 2.9s; }
-[data-board$="02dNightBefore"] .nb-row:nth-of-type(3) { --nd: 5.3s; }
+[data-board$="02dNightBefore"] .nb-typing { animation: nbType .9s ease var(--nd) both !important; }
+[data-board$="02dNightBefore"] .nb-bubble { animation: nbIn .8s cubic-bezier(.22,1.15,.36,1) calc(var(--nd) + .7s) both !important; }
+/* 同日「若干はやめて」：次の吹き出しまで 2.4秒 → 1.9秒、入力中 1.5秒 → 1.2秒（3つそろうまで 約7秒 → 約5.3秒） */
+/* 同日2回目「もう少し早く」：次の吹き出しまで 1.9秒 → 1.4秒、入力中 1.2秒 → 0.9秒（3つそろうまで 約5.3秒 → 約4秒） */
+[data-board$="02dNightBefore"] .nb-row:nth-of-type(1) { --nd: .3s; }
+[data-board$="02dNightBefore"] .nb-row:nth-of-type(2) { --nd: 1.7s; }
+[data-board$="02dNightBefore"] .nb-row:nth-of-type(3) { --nd: 3.1s; }
 .nb-wait .nb-av, .nb-wait .nb-typing, .nb-wait .nb-bubble, .nb-wait .nb-typing i { animation-play-state: paused !important; }
 /* 6) ヘッダーの帯：透けない白にする（2026-12-18 利用者「ヘッダーは透明ではなく白にして、背景透けないように」）。ぼかし（すりガラス）も不要なので外す */
 .page [data-board="V2Sp01FvB"] .fvsec > span:first-child, .pcpage header { background-color: #fff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 /* 7) スマホの固定CTA：画面の一番下（ホームバーの所）に、後ろのページが見える隙間があったため、帯の色を下へ延ばして埋める（2026-12-18 利用者「固定CTA下の方隙間」）
    上側は今までどおり切る（帯の上の影の見え方は変えない）。下だけ切らずに延ばす */
 .page .sticky-wrap { overflow: visible !important; clip-path: inset(0 0 -400px 0); }
+/* 8) フッターの下の余白：固定CTAの分の余白（74px）がページの地の色で見えていたため、余白をフッターの中に入れて、フッターの色のまま下まで続ける（2026-12-18 利用者「フッターの下にも変な余白」） */
+/* 10) iPhoneのSafariで、いちばん上・いちばん下でさらに引っぱったときに、ページの地の色（薄いピンク）が帯のように見えていた。
+   引っぱって伸びる動きを止め、ページの外側（Safariの上下のバーの後ろ）は白にする（ヘッダーの白・固定CTAの白に合わせる） */
+html { background-color: #fff; overscroll-behavior-y: none; }
+/* 11) iPhoneのSafari（2026-12-18 利用者のスクショ）：
+   ・ヘッダーの上（URLバーの後ろ）は、Safariがページの地の色（body の薄いピンク）で塗るため、白いヘッダーとの間に帯が見えていた → スマホでは body を白にする
+     （スマホのページは幅375pxでいっぱいなので、body の色が見える所はほかにない）
+   ・固定CTAの下（下のバーの後ろ）は、固定CTAが少し透けていて後ろの文字がうっすら見え、その下の無地の部分との境目が「隙間」に見えていた
+     → 固定CTAの背景を透けない同じ色にして、Safariが塗る下のバーの色とそろえる */
+@media (max-width: 767px) { body { background-color: #fff !important; } }
+/* 12) iPhoneの固定CTAの下の余白（2026-12-18 利用者「まだ治ってない」）：
+   画面の下の端（ホームバーの所）をよけるため、固定CTAの下に「端末の安全な余白」（iPhoneでは約34px）を足していて、そこが無地の帯に見えていた。
+   この余白をなくして、固定CTAを画面のいちばん下に付ける（ボタンは下から約14px上にあり、ホームバーとは重ならない） */
+.page .sticky-wrap { padding-bottom: 0 !important; }
+.page [data-board="V2SpB13Sticky"] #sticky { background-color: rgb(255, 249, 248) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body { overscroll-behavior-y: none; }
+.page { padding-bottom: 0 !important; }
+.page [data-board="V2SpB12Footer"] { box-sizing: content-box !important; padding-bottom: 74px; background-color: rgb(46, 34, 38); }
+/* 9) スマホのビフォーアフター（足した人の変化）：横に並べてスワイプ → 縦に2枚並べる（2026-12-18 利用者「スマホ版のビフォアフは縦に並べて」）
+   カードの中身は位置指定で並んでいるため、2枚目のカードとその中身をまとめて、1枚目の真下（カードの高さ680px＋間16px）へ動かす。カードは左右中央にそろえる。
+   その分、セクションの高さを 1082px → 1778px に伸ばし、下の注意書きも同じだけ下げる */
+.page [data-board="V2SpB04Results"], .page [data-board="V2SpB04Results"] > div, .page [data-board="V2SpB04Results"] > div > section { height: 1778px !important; }
+.page [data-board="V2SpB04Results"] .v-rail { height: 1396px !important; overflow: hidden !important; scroll-snap-type: none !important; }
+.page [data-board="V2SpB04Results"] .v-track { width: 375px !important; }
+.page [data-board="V2SpB04Results"] .v-track > :nth-child(-n+8) { transform: translateX(23px); }
+.page [data-board="V2SpB04Results"] .v-track > :nth-child(n+9) { transform: translate(-276px, 696px); }
+.page [data-board="V2SpB04Results"] > div > section > p:last-child { top: 1678px !important; }
 .page [data-board="V2SpB13Sticky"] #sticky::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 400px; background-color: rgb(255, 249, 248); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   .page [data-board="V2Sp01FvB"] > div, .pcpage [data-board="V2Pc01FvB"] > div, .pcbleed,
