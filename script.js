@@ -20,54 +20,57 @@
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 楽しみな日の前の晩に：動画は近づいてから読み込み、消音で自動再生（ボードと同じ動き）
-  var video = document.getElementById('nightVideo');
-  var muteBtn = document.getElementById('nightMute');
-  function loadVideo() {
-    if (!video || video.getAttribute('src')) return;
-    video.src = video.getAttribute('data-src');
-    video.defaultMuted = true;
-    video.muted = true;
-    video.preload = 'auto';
-    var p = video.play();
-    if (p && p.catch) p.catch(function () {});
-  }
-  // ページの読み込みが終わってから見張り始める（FVの画像・フォントと通信を取り合わないように）
-  function watchVideo() {
-    if (hasIO) {
-      var vo = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (e.isIntersecting) { loadVideo(); vo.disconnect(); }
-        });
-      }, { rootMargin: '600px 0px' });
-      vo.observe(video);
-    } else {
-      loadVideo();
+  // SP（nightVideo）と PC（pcNightVideo）の2つがある。表示されていない方は画面に入らないため読み込まれない
+  [['nightVideo', 'nightMute'], ['pcNightVideo', 'pcNightMute']].forEach(function (ids) {
+    var video = document.getElementById(ids[0]);
+    var muteBtn = document.getElementById(ids[1]);
+    if (!video) return;
+    function loadVideo() {
+      if (video.getAttribute('src')) return;
+      video.src = video.getAttribute('data-src');
+      video.defaultMuted = true;
+      video.muted = true;
+      video.preload = 'auto';
+      var p = video.play();
+      if (p && p.catch) p.catch(function () {});
     }
-  }
-  if (video) {
+    // ページの読み込みが終わってから見張り始める（FVの画像・フォントと通信を取り合わないように）
+    function watchVideo() {
+      if (hasIO) {
+        var vo = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting) { loadVideo(); vo.disconnect(); }
+          });
+        }, { rootMargin: '600px 0px' });
+        vo.observe(video);
+      } else if (video.offsetParent !== null) {
+        loadVideo();
+      }
+    }
     if (document.readyState === 'complete') watchVideo();
     else window.addEventListener('load', watchVideo);
-  }
-  if (muteBtn && video) {
-    muteBtn.addEventListener('click', function () {
-      loadVideo();
-      var next = !video.muted;
-      video.muted = next;
-      if (!next) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
-      muteBtn.setAttribute('aria-label', next ? '音声をオンにする' : '音声をオフにする');
-      muteBtn.setAttribute('aria-pressed', next ? 'false' : 'true');
-      var on = muteBtn.querySelector('.mute-on'), off = muteBtn.querySelector('.mute-off');
-      if (on) on.hidden = !next;
-      if (off) off.hidden = next;
-    });
-  }
+    if (muteBtn) {
+      muteBtn.addEventListener('click', function () {
+        loadVideo();
+        var next = !video.muted;
+        video.muted = next;
+        if (!next) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+        muteBtn.setAttribute('aria-label', next ? '音声をオンにする' : '音声をオフにする');
+        muteBtn.setAttribute('aria-pressed', next ? 'false' : 'true');
+        var on = muteBtn.querySelector('.mute-on'), off = muteBtn.querySelector('.mute-off');
+        if (on) on.hidden = !next;
+        if (off) off.hidden = next;
+      });
+    }
+  });
 
   // 買う前に知っておきたいこと（qa-）・よくある質問（fq-）：1つずつ開く（ボードと同じ動き）
   // 枠の中スクロールはやめ、開いた分だけセクションが伸びる
+  // SP と PC にそれぞれ1つずつあるため、すべての枠に付ける
   [['.qa-root', 'qa'], ['.fq-root', 'fq']].forEach(function (pair) {
-    var root = document.querySelector(pair[0]);
-    if (!root) return;
-    var p = pair[1];
+    Array.prototype.forEach.call(document.querySelectorAll(pair[0]), function (root) { setupAcc(root, pair[1]); });
+  });
+  function setupAcc(root, p) {
     var lis = root.querySelectorAll('.' + p + '-li');
     Array.prototype.forEach.call(root.querySelectorAll('.' + p + '-q'), function (btn) {
       btn.addEventListener('click', function () {
@@ -84,23 +87,25 @@
         }
       });
     });
-  });
-
-  // 追従バー：FVと最終CTAのボタンが画面にない間だけ表示
-  var sticky = document.querySelector('.sticky-wrap');
-  var watched = [document.getElementById('fvBtn'), document.getElementById('finalBtn')].filter(Boolean);
-  if (sticky && watched.length && hasIO) {
-    var visible = new Set();
-    var so = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target);
-      });
-      sticky.classList.toggle('is-on', visible.size === 0);
-    });
-    watched.forEach(function (el) { so.observe(el); });
-  } else if (sticky) {
-    sticky.classList.add('is-on');
   }
+
+  // 追従バー：FVと最終CTAのボタンが画面にない間だけ表示（SP と PC それぞれ）
+  [['.sticky-wrap', 'fvBtn', 'finalBtn'], ['.pc-sticky', 'p-fvBtn', 'p-finalBtn']].forEach(function (set) {
+    var sticky = document.querySelector(set[0]);
+    var watched = [document.getElementById(set[1]), document.getElementById(set[2])].filter(Boolean);
+    if (sticky && watched.length && hasIO) {
+      var visible = new Set();
+      var so = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target);
+        });
+        sticky.classList.toggle('is-on', visible.size === 0);
+      });
+      watched.forEach(function (el) { so.observe(el); });
+    } else if (sticky) {
+      sticky.classList.add('is-on');
+    }
+  });
 })();
 
 // スクロールで現れるアニメーション：見出し・文章・カード・画像・ボタンが、画面に入るときに下からふわっと現れる
@@ -108,7 +113,7 @@
 (function () {
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var SEL = 'h2,h3,p,li,img,figure,a,button,table,picture';
-  var SKIP = { V2Sp01FvB: 1, V2SpB13Sticky: 1 };
+  var SKIP = { V2Sp01FvB: 1, V2SpB13Sticky: 1, V2Pc01FvB: 1, V2PcB13Sticky: 1 };
   var items = [];
   Array.prototype.forEach.call(document.querySelectorAll('.sec[data-board]'), function (sec) {
     if (SKIP[sec.getAttribute('data-board')]) return;
